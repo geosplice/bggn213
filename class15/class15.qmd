@@ -1,0 +1,123 @@
+---
+title: "Class 15: AWS Lab Report"
+author: "George Mariscal"
+format: pdf
+editor:
+  markdown:
+    wrap: 72
+---
+
+nano: is just a very basic text editor pwd: print working dir ls: list files and dirs cd: change dir rm: remove (i.e. delete) cp: copy files or dirs `cp SOURCE DESTINATION` mv: move files or dir `mv SOURCE DESTINATION` (rename) less: view files (scrollable) q (quit/exit)
+
+```         
+KEY=/Users/georgie/Downloads/meow_mix.pem
+SERVER=ubuntu@ec2-35-94-183-3.us-west-2.compute.amazonaws.com
+
+ssh -i $KEY $SERVER
+scp -i $KEY $SERVER:/home/ubuntu/work/results.tsv .
+```
+
+> Q1. What does the star character accomplish in gunzip \*.faa.gz command here? Ask Barry, or your class neighbor, if you are not sure!
+
+```{r}
+#gunzip *.faa.gz
+```
+*Answer*: The * is a wildcard that matches any string of characters. *.faa.gz matches every file in the directory ending in .faa.gz, so one command uncompresses all three files.
+
+> Q2. How many sequences are in this mouse.1.protein.faa file? Hint: Try using grep to figure this out…
+
+```{r}
+#grep -c ">" mouse.1.protein.faa
+```
+*Answer*: There are 57,000 sequences. 
+
+> Q3. What happens if you run the above head command without the \> mm-first.fa part?
+
+```{r}
+#head -11 mouse.1.protein.faa
+```
+
+*Answer*: The first 11 lines are printed to the screen instead of being saved. The > is what redirects output into a file.
+
+
+> Q4. What happens if you were to use two ‘\>’ symbols (i.e. \>\> mm-first.fa)?
+
+```{r}
+#head -11 mouse.1.protein.faa > mm-first.fa
+#grep -c ">" mm-first.fa
+#head -11 mouse.1.protein.faa >> mm-first.fa
+#grep -c ">" mm-first.fa
+```
+*Answer*: >> appends the output to the end of the existing file instead of overwriting it. Here it added the same two sequences again, so mm-first.fa went from 2 sequences to 4. A single > replaces the file's contents.
+
+> Q5. How would you determine how many sequences are in the mm-second.fa file?
+
+```{r}
+#grep -c ">" mm-second.fa
+```
+
+*Answer*: It prints 95.
+
+> Q6. From reading your results into R how many alignments did we generate statistics for in total?
+
+
+```{r}
+res <- read.delim("results.tsv", header=FALSE)
+
+colnames(res) <- c("qseqid", "sseqid", "pident",
+                   "length", "mismatch", "gapopen",
+                   "qstart", "qend", "sstart",
+                   "send", "evalue", "bitscore")
+
+nrow(res)
+```
+*Answer*: 52,447 alignments. 
+
+
+> Q7. Using the ggplot2 package make a histogram of the bitscore values. What do you notice here? Recall that larger bitscores are better. What are the 6 number summary statistics of these bitscore values?
+
+```{r}
+library(ggplot2)
+
+ggplot(res, aes(bitscore)) +
+  geom_histogram(bins = 30)
+
+summary(res$bitscore)
+```
+
+*Answer*: The bitscores are roughly bell-shaped, centered around 225, with a long right tail. Most alignments score moderately, and only a few have very high bitscores.
+
+Statistic	Value
+Min.	26.2
+1st Qu.	184.0
+Median	225.0
+Mean	223.3
+3rd Qu.	266.0
+Max.	897.0
+
+> Q8. From a new plot determine if there is a straightforward relationship between percent identity (pident) and bitscore (bitscore) for the alignments we generated (i.e. a plot of pident vs bitscore)?
+
+```{r}
+ggplot(res, aes(pident, bitscore)) +
+  geom_point()
+```
+
+*Answer*: No. The points form a wedge, not a line: the same percent identity can have a low or high bitscore. Bitscore also depends on alignment length
+
+>Q9. Finally, generate the following plot with associated trend line?
+
+```{r}
+ggplot(res, aes(pident * length, bitscore)) +
+  geom_point(alpha = 0.1) +
+  geom_smooth(method = "lm", color = "red", se = FALSE) +
+  labs(x = "Percent Identity * Alignment Length", y = "Bit Score")
+```
+> Q10. Can you generate a similar plot with -log(evalue) on the y-axis? Why do we typically work with -log values in this case? Note that an E-value of exactly 0 gives Inf here, so those points will be dropped from your plot.
+
+```{r}
+ggplot(res, aes(pident * length, -log(evalue))) +
+  geom_point(alpha = 0.1) +
+  geom_smooth(method = "lm", color = "red", se = FALSE) +
+  labs(x = "Percent Identity * Alignment Length", y = "-log(E-value)")
+```
+*Answer*: E-values span many orders of magnitude, so -log compresses the scale and makes larger values mean better matches. E-values of 0 give Inf and are dropped.

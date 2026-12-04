@@ -1,0 +1,249 @@
+---
+title: "Class19_MiniProject"
+author: "George M" 
+format: pdf
+toc: true
+editor: visual
+---
+
+## Background
+
+Pertussis (whooping cough) is a highly contagious respiratory disease caused by the bacterium "B. Pertussis". People of all ages can be infected leading to violent coughing fits followed by a characteristic high-pitched “whoop” like intake of breath. Children have the highest risk for severe complications and death. Recent estimates from the WHO indicate that \~16 million cases and 200,000 infant deaths are due to pertussis annually
+
+## Case numbers from the CDC
+
+> Q1. Using either the archival file (pertussis.csv) or the most recent data on the NNDSS assign the CDC pertussis case number data to a data frame called cdc and use ggplot to make a plot of cases numbers over time. To this plot add a line for the introduction of the first pertussis vaccine in 1946. You can use the geom_vline() function to add this line. See example below.
+
+```{r}
+library(readr)
+cdc <- read_csv("pertussis.csv")
+head(cdc)
+```
+
+```{r}
+library(ggplot2)
+baseplot <- ggplot(cdc) +
+  aes(Year, Cases) +
+  geom_line() +
+  scale_y_continuous(labels = scales::label_comma()) +
+  geom_vline(xintercept = 1946, col = "blue")
+```
+
+
+> Q2. Using the ggplot geom_vline() function add lines to your previous plot for the 1992 switch to the aP vaccine (DTaP), along with the roll-out of “booster shots” in 2005 (Tdap). You can also add a line for your birthday or any other notable event that you think might be relevant. See example in the hint below. What do you notice about case numbers around these events?
+
+```{r}
+baseplot +
+  geom_vline(xintercept = 1992, col = "red", linetype = "dashed") +
+  geom_vline(xintercept = 2005, col = "darkgreen", linetype = "dashed") +
+  geom_vline(xintercept = 2020, col = "grey", linetype = "dashed") +
+  annotate("text", x = 1947, y = 268000, label = "wP (1946)",
+           col = "blue", hjust = 0, size = 3.5) +
+  annotate("text", x = 1993, y = 268000, label = "aP (1992)",
+           col = "red", hjust = 0, size = 3.5) +
+  annotate("text", x = 2006, y = 268000, label = "Tdap (2005)",
+           col = "darkgreen", hjust = 0, size = 3.5)
+```
+>Q3. Describe in your own words what happened after the introduction of the aP vaccine? Do you have a possible explanation for the observed trend? Discuss this with your classmates and/or instructor.
+
+The pertussis field has several hypothesis for the resurgence of pertussis including (in no particular order):
+
+1. more sensitive PCR-based testing
+2. vaccination hesitancy
+3. Bacterial evolution (escape from vaccine immunity), 
+4. *Waning of immunity* in adolosecents originally primed as infants with the newer aP vaccine as compared to the older wP vaccine. 
+
+**N.B. Key Question for the field**:
+
+[Why does aP induced protection wane faste than wP induced protection. What is missign and how can we add it back]{underline}
+
+
+## CMI-PB
+
+The CMI-PB project aims to help answer this big question making data about the immmune response to Pertussis booster (PB) shots available.
+
+The project website returns data via a JSON format API that we can read with the help of **jsonlite** package. 
+
+I can install the package with `install.packages.("jsonlite")`
+
+```{r}
+library(jsonlite)
+
+subject <- read_json("https://www.cmi-pb.org/api/subject", simplifyVector = TRUE) 
+
+head(subject)
+```
+
+>Q4. How many aP and wP infancy vaccinated subjects are in the dataset?
+
+```{r}
+table(subject$infancy_vac)
+```
+
+
+>Q5. How many Male and Female subjects/patients are in the dataset?
+
+```{r}
+table(subject$biological_sex)
+```
+
+>Q6. What is the breakdown of race and biological sex (e.g. number of Asian females, White males etc…)?
+
+```{r}
+table(subject$race, subject$biological_sex)
+```
+
+```{r}
+library(lubridate)
+library(dplyr)
+```
+
+>Q7. Using this approach determine (i) the average age of wP individuals, (ii) the average age of aP individuals; and (iii) are they significantly different?
+
+```{r}
+subject$age <- today() - ymd(subject$year_of_birth)
+
+ap <- subject |> filter(infancy_vac == "aP")
+round( summary( time_length( ap$age, "years" ) ) )
+
+wp <- subject |> filter(infancy_vac == "wP")
+round( summary( time_length( wp$age, "years" ) ) )
+
+x <- t.test(time_length(wp$age, "years"),
+            time_length(ap$age, "years"))
+x$p.value
+```
+> Q8. Determine the age of all individuals at time of boost?
+
+
+
+
+
+>Q10. Complete the code to join specimen and subject tables to make a new merged data frame containing all specimen records along with their associated subject details:
+
+
+```{r}
+specimen <- read_json("https://www.cmi-pb.org/api/v5_1/specimen", 
+                      simplifyVector = TRUE)
+
+meta <- inner_join(specimen, subject, by = "subject_id")
+dim(meta)
+head(meta)
+
+```
+```{r}
+meta <- inner_join(specimen, subject, by = "subject_id")
+dim(meta)
+head(meta)
+```
+> Q11. Now using the same procedure join meta with titer data so we can further analyze this data in terms of time of visit aP/wP, male/female etc.
+
+```{r}
+titer <- read_json("https://www.cmi-pb.org/api/v5_1/plasma_ab_titer", 
+                   simplifyVector = TRUE)
+
+abdata <- inner_join(titer, meta, by = "specimen_id")
+dim(abdata)
+head(abdata)
+```
+
+
+>Q12. How many specimens (i.e. entries in abdata) do we have for each isotype?
+
+```{r}
+table(abdata$isotype)
+```
+
+>Q13 Complete the following code to make a summary boxplot of Ab titer levels (MFI) for all antigens:
+
+```{r}
+igg <- abdata |> filter(isotype == "IgG")
+head(igg)
+```
+```{r}
+ggplot(igg) +
+  aes(MFI_normalised, antigen, col=infancy_vac) +
+  geom_boxplot()
+```
+
+
+>Q14. What antigens show differences in the level of IgG antibody titers recognizing them over time? Why these and not others? To help address this question you can modify your simple boxplot code above to facet by visit (i.e. a proxy for the time of sample collection) and limit the x-axis to 0-75 MFI units.
+
+```{r}
+ggplot(igg) +
+  aes(MFI_normalised, antigen, col=infancy_vac) +
+  geom_boxplot() +
+  facet_wrap(vars(visit),nrow=2) +
+  xlim(c(0, 45)) +
+  theme_bw()
+```
+Another version 
+
+```{r}
+igg |>
+ggplot() +
+  aes(MFI_normalised, antigen, col=infancy_vac ) +
+  geom_boxplot(show.legend = FALSE) + 
+  xlim(0,75) +
+  facet_wrap(vars(infancy_vac, visit), nrow=2)
+```
+
+>Q15. Filter to pull out only two specific antigens for analysis and create a boxplot for each. You can chose any you like. Below I picked a “control” antigen (“OVA”, that is not in our vaccines) and a clear antigen of interest (“FIM2/3”, one of the key virulence factors produced by the bacterium B. pertussis).
+
+```{r}
+igg |>
+  filter(antigen %in% c("FIM2/3", "OVA")) |>
+  filter(visit %in% c(1:8)) |>
+  ggplot() +
+    aes(x = MFI_normalised, 
+        y = antigen,
+        col = infancy_vac) +
+  geom_boxplot(show.legend = TRUE) +
+  facet_wrap(vars(visit), nrow = 2) +
+  theme_bw()
+
+```
+
+> Q16. What do you notice about these two antigens time courses? What other antigens follow this trend of FIM2/3 and why?
+
+```{r}
+igg |>
+  filter(planned_day_relative_to_boost %in% c(0, 1, 3, 7, 14, 30, 120)) |>
+  ggplot() +
+    aes(x = factor(planned_day_relative_to_boost),
+        y = MFI_normalised,
+        fill = infancy_vac) +
+    geom_boxplot(outlier.shape = NA) +
+    facet_wrap(vars(antigen), nrow = 2) +
+    coord_cartesian(ylim = c(0, 20)) +
+    labs(x = "Planned day relative to boost", y = "Normalised IgG titer")
+```
+
+> Q17. Do you see any clear difference in aP vs. wP responses?
+
+```{r}
+abdata |> 
+  filter(dataset == "2021_dataset") |> 
+  filter(isotype == "IgG") |>
+  filter(antigen == "PT") |>
+  ggplot() +
+    aes(x = planned_day_relative_to_boost,
+        y = MFI_normalised,
+        col = infancy_vac,
+        group = subject_id) +
+    geom_point() +
+    geom_line() +
+    geom_vline(xintercept = 0, linetype = "dashed") +
+    geom_vline(xintercept = 14, linetype = "dashed") +
+    labs(title = "2021 dataset IgG PT",
+         subtitle = "Dashed lines indicate day 0 (pre-boost) and 14 (apparent peak levels)")
+```
+
+
+Add a trendline with geom_smooth()
+
+
+
+
+
+

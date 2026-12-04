@@ -1,0 +1,222 @@
+---
+title: "Class 12: RNA Seq with DESeq2"
+author: "George Mariscal"
+format: pdf
+editor: visual
+---
+
+## Background
+
+The data for this hands-on session comes from a published RNA-seq experiment where airway smooth muscle cells were treated with dexamethasone\](https://en.wikipedia.org/wiki/Dexamethasone), a synthetic glucocorticoid steroid with anti-inflammatory effects (Himes et al. 2014(http://www.ncbi.nlm.nih.gov/pubmed/24926665)).
+
+## Data Import
+
+```{r}
+counts <- read.csv("airway_scaledcounts.csv", row.names=1)
+metadata <-  read.csv("airway_metadata.csv")
+```
+
+```{r}
+head(counts)
+head(metadata)
+```
+
+> Q1. How many genes are in the dataset?
+
+```{r}
+nrow(counts)
+nrow(metadata)
+```
+
+> Q2. How many total samples (experiments) and of those how many "control" samples are there?
+
+```{r}
+table(metadata$dex)
+```
+
+```{r}
+sum (metadata$dex == "control")
+```
+
+## Analysis
+
+Let's extract out just the "control" samples and then a separate data.frame with the "treated"
+
+### Control
+
+```{r}
+control.inds <- metadata$dex == "control"
+control.counts <-counts[, control.inds]
+head(control.counts)
+```
+
+### Treated
+
+```{r}
+treated.inds <- metadata$dex == "treated"
+treated.counts <-counts[, treated.inds]
+head(treated.counts)
+```
+
+```{r}
+control.means <- rowMeans(control.counts)
+treated.means <- rowMeans(treated.counts)
+
+meancounts <- data.frame(control.means, treated.means)
+head(meancounts)
+```
+
+```{r}
+plot(meancounts, log ="xy")
+```
+
+```{r}
+library(ggplot2)
+
+ggplot(meancounts) +
+  aes(control.means, treated.means) +
+  geom_point(alpha =0.4, color = "dodgerblue1")
+```
+
+We often use the metric of "fold-change" this is just the log fraction of treated/control.
+
+```{r}
+log2(20/20)
+```
+
+```{r}
+log2(40/20)
+```
+
+```{r}
+log2(10/20)
+```
+
+```{r}
+log2(80/20)
+```
+
+**Rule of Thumb** log2 fold change is considered to upregulated if \> +2 or downregulated if \< -2
+
+> Q3. How would you make the above code in either approach more robust? Is there a function that could help here?
+
+```{r}
+meancounts$log2fc <-log2(meancounts$treated.means/meancounts$control.means)
+head(meancounts)
+```
+
+The odd NaN and -Inf values in here are all due to the zero count genes that we need to remove before doing any real analysis - as we can't say anything baout them anyways (we have no data for them!)
+
+```{r}
+to.keep <- rowSums (meancounts[,1:2]) > 10
+mycounts <- meancounts[to.keep,]
+```
+
+> Q. How many genes do we have left after this filter?
+
+```{r}
+nrow(mycounts)
+```
+
+> Q. How many genes are "upregulated" with a a log2fc \>= +2?
+
+```{r}
+sum(mycounts$log2fc >=2)
+```
+
+## DESeq analysis
+
+Ok lets do this properly and put some stats behind these numbers...
+
+```{r, message = FALSE}
+library(DESeq2)
+```
+
+For DESeq we need to supply 3 things in a very specific data structure:
+
+- countData (our counts)
+- colData (our metadara)
+- design (the setup of our experiments)
+
+```{r}
+dds <- DESeqDataSetFromMatrix(countData = counts,
+                              colData = metadata,
+                              design = ~dex)
+```
+
+```{r}
+dds <- DESeq(dds)
+```
+
+```{r}
+res <- results (dds)
+head(res)
+```
+
+## Save our Results
+
+```{r}
+write.csv(res, file ="my_results.csv")
+```
+
+## Summary results figure
+
+A common summary figure combines log2 fold change with adjusted p-value and is called a Volcano Plot
+
+```{r}
+ggplot(res) +
+  aes(log2FoldChange, -log(padj)) +
+  geom_point(alpha = 0.4) +
+  geom_vline(xintercept = c(+2, -2), col = "red") +
+  geom_hline(yintercept = -log(0.05), col = "dodgerblue3")
+  
+```
+
+Let's add some color
+
+```{r}
+my_cols <- rep("gray", nrow(res))
+my_cols[res$log2FoldChange >= 2] <- "hotpink"
+my_cols[res$log2FoldChange <= -2] <- "purple"
+my_cols[res$padj > 0.05] <- "gray"
+
+ggplot(res) +
+  aes(log2FoldChange, -log(padj)) +
+  geom_point(alpha = 0.6, color = my_cols) +
+  geom_vline(xintercept = c(+2, -2), col = "red") +
+  geom_hline(yintercept = -log(0.05), col = "red")
+
+```
+
+## Adding annotation datd
+
+```{r}
+library("AnnotationDbi")
+library("org.Hs.eg.db")
+```
+
+```{r}
+columns(org.Hs.eg.db)
+
+```
+
+```{r}
+res$symbol <-mapIds(org.Hs.eg.db,
+       keys = rownames(res), #Current IDs
+       keytype = "ENSEMBL", #Current ID format
+       column = "SYMBOL") #The new format I want to map to 
+
+res$genename <-mapIds(org.Hs.eg.db,
+       keys = rownames(res), #Current IDs
+       keytype = "ENSEMBL", #Current ID format
+       column = "GENENAME") #The new format I want to map to 
+
+res$entrez <-mapIds(org.Hs.eg.db,
+       keys = rownames(res), #Current IDs
+       keytype = "ENSEMBL", #Current ID format
+       column = "ENTREZID") #The new format I want to map to 
+```
+
+```{r}
+write.csv(res, file ="my_results_annotated.csv")
+```
