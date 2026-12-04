@@ -59,7 +59,6 @@ library(bio3dview)
 view.pdbs(pdbs)
 ```
 
-
 ```{r}
 # Perform PCA
 pc.xray <- pca(pdbs)
@@ -71,6 +70,7 @@ view.pca(pc.xray)
 ```
 
 Write a wee movie (called a trajectory)
+
 ```{r}
 mktrj(pc.xray, file="pca_result.pdb")
 
@@ -81,4 +81,3 @@ pdb <- read.pdb("4q21")
 cm <- cmap(pdb)
 plot.cmap(cm)
 ```
-
