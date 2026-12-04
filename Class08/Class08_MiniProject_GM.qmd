@@ -1,6 +1,6 @@
 ---
 title: "Class08_MiniProject"
-author: "George Mariscal"
+author: "Geo"
 format: pdf
 toc: true
 toc-depth: 3

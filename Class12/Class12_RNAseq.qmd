@@ -1,6 +1,6 @@
 ---
 title: "Class 12: RNA Seq with DESeq2"
-author: "George Mariscal"
+author: "Geo"
 format: pdf
 editor: visual
 ---

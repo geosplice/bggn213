@@ -1,6 +1,6 @@
 ---
 title: "Class19_MiniProject"
-author: "George M" 
+author: "Geo"
 format: pdf
 toc: true
 editor: visual

@@ -1,6 +1,6 @@
 ---
 title: "Class 11: Alphafold Protein Prediction"
-author: "George Mariscal"
+author: "Geo"
 format: pdf
 prefer-html: true
 editor: visual

@@ -1,6 +1,6 @@
 ---
 title: "Class 09: Structureal Bioinformatics (pt.1)"
-author: "George Mariscal"
+author: "Geo"
 format: pdf
 prefer-html: true
 editor: visual

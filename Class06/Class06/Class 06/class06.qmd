@@ -1,6 +1,6 @@
 ---
 title: "Class 06 - R Functions"
-author: "George Mariscal"
+author: "Geo"
 format: pdf
 editor: visual
 ---

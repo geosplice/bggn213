@@ -1,6 +1,6 @@
 ---
 title: "Class 9: Part 2, Compurative Structure Analysis"
-author: "George Mariscal"
+author: "Geo"
 format: html
 editor: visual
 ---

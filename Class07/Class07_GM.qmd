@@ -1,6 +1,6 @@
 ---
 title: "Class07-R"
-author: "George Mariscal"
+author: "Geo"
 format: pdf
 editor: visual
 ---

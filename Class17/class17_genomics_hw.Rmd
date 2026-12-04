@@ -1,6 +1,6 @@
 ---
 title: "Class 17 Genomics Lab: Population Scale Analysis (Q13-Q14)"
-author: "George Mariscal"
+author: "Geo"
 date: "`r Sys.Date()`"
 output: pdf_document
 ---

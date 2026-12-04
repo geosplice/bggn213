@@ -1,6 +1,6 @@
 ---
 title: "Class 15: AWS Lab Report"
-author: "George Mariscal"
+author: "Geo"
 format: pdf
 editor:
   markdown:

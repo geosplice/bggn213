@@ -1,6 +1,6 @@
 ---
 title: "Class 10 - Halloween Mini Project"
-author: George Mariscal
+author: "Geo"
 format: pdf
 editor: visual
 ---
